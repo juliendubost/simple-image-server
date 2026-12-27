@@ -1,9 +1,10 @@
 """How the image server works, told as tests. Read from top to bottom.
 
-    POST /upload  ->  file saved in UPLOAD_DIR under a random name
-                  ->  row (filename, filepath) added to the `images` table
-    GET /{name}   ->  filepath looked up in the table  ->  file served
+POST /upload  ->  file saved in UPLOAD_DIR under a random name
+              ->  row (filename, filepath) added to the `images` table
+GET /{name}   ->  filepath looked up in the table  ->  file served
 """
+
 import asyncio
 from pathlib import Path
 

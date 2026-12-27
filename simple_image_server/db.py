@@ -1,4 +1,5 @@
 """Async SQLite access for the `images` table."""
+
 from typing import Optional
 
 import aiosqlite
@@ -9,7 +10,8 @@ DB_PATH = config("DB_PATH")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS images (
     filename TEXT PRIMARY KEY,
-    filepath TEXT NOT NULL
+    filepath TEXT NOT NULL,
+    md5 VARCHAR(32) NOT NULL
 )
 """
 
@@ -20,11 +22,13 @@ async def init_db(db_path: str = DB_PATH) -> None:
         await db.commit()
 
 
-async def add_image(filename: str, filepath: str, db_path: str = DB_PATH) -> None:
+async def add_image(
+    filename: str, filepath: str, md5: str, db_path: str = DB_PATH
+) -> None:
     async with aiosqlite.connect(db_path) as db:
         await db.execute(
-            "INSERT INTO images (filename, filepath) VALUES (?, ?)",
-            (filename, filepath),
+            "INSERT INTO images (filename, filepath, md5) VALUES (?, ?, ?)",
+            (filename, filepath, md5),
         )
         await db.commit()
 

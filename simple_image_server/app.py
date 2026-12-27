@@ -1,7 +1,11 @@
 """Starlette image server: upload page + serve images by filename."""
+
 import contextlib
 import os
+import io
+import hashlib
 import secrets
+import logging
 from pathlib import Path
 
 import anyio
@@ -14,9 +18,11 @@ from starlette.routing import Route
 import db
 from decouple import config
 
+logging.basicConfig(level=logging.INFO)
+LOG = logging.getLogger(__file__)
 BASE_DIR = Path(__file__).resolve().parent
-UPLOAD_DIR = config("UPLOAD_PATH")
-MAX_UPLOAD_SIZE = config("MAX_UPLOAD_SIZE")
+UPLOAD_DIR = Path(config("UPLOAD_PATH"))
+MAX_UPLOAD_SIZE = config("MAX_UPLOAD_SIZE", cast=int)
 CHUNK_SIZE = 64 * 1024
 
 ALLOWED_EXTENSIONS = {
@@ -29,7 +35,9 @@ ALLOWED_EXTENSIONS = {
 
 
 async def upload_page(request: Request) -> FileResponse:
-    return FileResponse(BASE_DIR / "static" / "upload.html", media_type="text/html")
+    return FileResponse(
+        BASE_DIR / ".." / "static" / "upload.html", media_type="text/html"
+    )
 
 
 async def favicon(request: Request) -> FileResponse:
@@ -45,7 +53,9 @@ async def upload(request: Request) -> JSONResponse:
     extension = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
     if extension not in ALLOWED_EXTENSIONS:
         return JSONResponse(
-            {"error": f"Unsupported extension '{extension}', allowed: {', '.join(ALLOWED_EXTENSIONS)}"},
+            {
+                "error": f"Unsupported extension '{extension}', allowed: {', '.join(ALLOWED_EXTENSIONS)}"
+            },
             status_code=400,
         )
 
@@ -53,10 +63,12 @@ async def upload(request: Request) -> JSONResponse:
     filepath = UPLOAD_DIR / filename
 
     size = 0
+    bstream = io.BytesIO()
     try:
         async with await anyio.open_file(filepath, "wb") as out:
             while chunk := await file.read(CHUNK_SIZE):
                 size += len(chunk)
+                bstream.write(chunk)
                 if size > MAX_UPLOAD_SIZE:
                     raise ValueError
                 await out.write(chunk)
@@ -69,9 +81,13 @@ async def upload(request: Request) -> JSONResponse:
     finally:
         await form.close()
 
-    await db.add_image(filename, str(filepath))
+    bstream.seek(0)
+    await db.add_image(filename, str(filepath), hashlib.md5(bstream.read()).hexdigest())
     return JSONResponse(
-        {"filename": filename, "url": str(request.url_for("get_image", filename=filename))},
+        {
+            "filename": filename,
+            "url": str(request.url_for("get_image", filename=filename)),
+        },
         status_code=201,
     )
 
@@ -93,13 +109,16 @@ async def lifespan(app: Starlette):
 
 
 routes = [
-    Route("/", upload_page, methods=["GET"]),
     Route("/favicon.ico", favicon, methods=["GET"]),
-    Route("/{filename:str}", get_image, methods=["GET"], name="get_image"),
 ]
-for upload_url in config("UPLOAD_URIS", cast=lambda x: [s.strip() for s in x.split(",")]):
-    routes.append(
-        Route(f"/{upload_url}", upload, methods=["POST"])
-    )
+for page_url in config(
+    "UPLOAD_PAGE_URIS", cast=lambda x: [s.strip() for s in x.split(",")]
+):
+    LOG.info(f"add {page_url} to routes")
+    routes.append(Route(f"/{page_url}", upload_page, methods=["GET"]))
+    routes.append(Route(f"/{page_url}", upload, methods=["POST"]))
+routes.append(
+    Route("/img/{filename:str}", get_image, methods=["GET"], name="get_image"),
+)
 
 app = Starlette(routes=routes, lifespan=lifespan)

@@ -35,7 +35,7 @@
       event.preventDefault();
       result.textContent = "Envoi en cours…";
       try {
-        const response = await fetch("/upload", { method: "POST", body: new FormData(form) });
+        const response = await fetch("", { method: "POST", body: new FormData(form) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || response.statusText);
 
