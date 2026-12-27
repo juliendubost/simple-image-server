@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Image upload</title>
+  <title>Envoi d’image</title>
   <link rel="icon" href="/favicon.ico" type="image/svg+xml">
   <style>
     body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 3rem auto; padding: 0 1rem; color: #222; }
@@ -11,7 +11,7 @@
     input[type="file"] { min-width: 0; max-width: 100%; }
     #result { margin-top: 1.5rem; }
     #result img { display: block; max-width: 100%; margin-top: 1rem; border: 1px solid #ddd; }
-    #link { width: 100%; padding: .4rem; box-sizing: border-box; }
+    #link { display: block; margin-bottom: .5rem; overflow-wrap: anywhere; }
     .error { color: #b00020; }
     @media (max-width: 30rem) {
       body { margin: 1rem auto; }
@@ -20,10 +20,10 @@
   </style>
 </head>
 <body>
-  <h1>Upload an image</h1>
+  <h1>Envoyer une image</h1>
   <form id="form">
     <input type="file" name="file" accept=".jpg,.jpeg,.png,.gif,.webp" required>
-    <button type="submit">Upload</button>
+    <button type="submit">Envoyer</button>
   </form>
   <div id="result"></div>
 
@@ -33,16 +33,16 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      result.textContent = "Uploading…";
+      result.textContent = "Envoi en cours…";
       try {
         const response = await fetch("/upload", { method: "POST", body: new FormData(form) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || response.statusText);
 
         result.replaceChildren();
-        const link = Object.assign(document.createElement("input"), { id: "link", readOnly: true, value: data.url });
-        const copy = Object.assign(document.createElement("button"), { textContent: "Copy link" });
-        copy.onclick = () => navigator.clipboard.writeText(data.url).then(() => copy.textContent = "Copied!");
+        const link = Object.assign(document.createElement("a"), { id: "link", href: data.url, target: "_blank", rel: "noopener", textContent: data.url });
+        const copy = Object.assign(document.createElement("button"), { textContent: "Copier le lien" });
+        copy.onclick = () => navigator.clipboard.writeText(data.url).then(() => copy.textContent = "Copié !");
         const img = Object.assign(document.createElement("img"), { src: data.url, alt: data.filename });
         result.append(link, copy, img);
         form.reset();
