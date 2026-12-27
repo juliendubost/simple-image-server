@@ -1,10 +1,10 @@
 """Async SQLite access for the `images` table."""
-import os
 from typing import Optional
 
 import aiosqlite
+from decouple import config
 
-DB_PATH = os.environ.get("IMAGES_DB", "images.db")
+DB_PATH = config("DB_PATH")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS images (

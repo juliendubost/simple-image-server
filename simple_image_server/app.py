@@ -12,10 +12,11 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
 import db
+from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent
-UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", BASE_DIR / "uploads")).resolve()
-MAX_UPLOAD_SIZE = int(os.environ.get("MAX_UPLOAD_SIZE", 5 * 1024 * 1024))  # 5 MB
+UPLOAD_DIR = config("UPLOAD_PATH")
+MAX_UPLOAD_SIZE = config("MAX_UPLOAD_SIZE")
 CHUNK_SIZE = 64 * 1024
 
 ALLOWED_EXTENSIONS = {
@@ -93,9 +94,12 @@ async def lifespan(app: Starlette):
 
 routes = [
     Route("/", upload_page, methods=["GET"]),
-    Route("/upload", upload, methods=["POST"]),
     Route("/favicon.ico", favicon, methods=["GET"]),
     Route("/{filename:str}", get_image, methods=["GET"], name="get_image"),
 ]
+for upload_url in config("UPLOAD_URIS", cast=lambda x: [s.strip() for s in x.split(",")]):
+    routes.append(
+        Route(f"/{upload_url}", upload, methods=["POST"])
+    )
 
 app = Starlette(routes=routes, lifespan=lifespan)

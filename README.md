@@ -20,13 +20,19 @@ Tests
 
     poetry run pytest
 
-`tests/test_app.py` reads top to bottom as a tour of how the server works. Tests use a temporary database and upload directory.
+`simple_image_server/tests` reads top to bottom as a tour of how the server works. Tests use a temporary database and upload directory.
 
-Configuration (environment variables)
--------------------------------------
+Configuration
+-------------
 
-| Variable          | Default       |
-|-------------------|---------------|
-| `IMAGES_DB`       | `images.db`   |
-| `UPLOAD_DIR`      | `./uploads`   |
-| `MAX_UPLOAD_SIZE` | `5242880` (5 MB) |
+    cp config.ini.template config.ini
+
+Then edit `config.ini` (not versioned) and restart the server. Set `CONFIG_FILE` to use a file in another location. Relative paths in the file are resolved from its folder.
+
+Each setting can also be given as an environment variable, which takes precedence over the file:
+
+| `config.ini` key | Variable          | Default       |
+|---|---|---------------|
+| `images_db` | `IMAGES_DB`       | `images.db`   |
+| `upload_dir` | `UPLOAD_DIR`      | `./uploads`   |
+| `max_upload_size` | `MAX_UPLOAD_SIZE` | `5242880` (5 MB) |

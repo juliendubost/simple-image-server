@@ -9,8 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import app as server
-import db
+from simple_image_server import app as server, db
 
 # The server never inspects the content, only the extension: any bytes will do.
 IMAGE = b"pretend this is a picture"

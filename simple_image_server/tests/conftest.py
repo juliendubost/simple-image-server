@@ -1,7 +1,7 @@
 """Shared test setup.
 
-`app.py` and `db.py` read their configuration from environment variables when
-they are imported, so the variables must be set *before* `import app`.
+The `config` package reads the settings when it is imported, so the environment
+variables (which win over any local `config.ini`) must be set *before* `import app`.
 Everything goes to a temporary directory: the real `images.db` and `uploads/`
 are never touched.
 """
@@ -18,7 +18,7 @@ os.environ["MAX_UPLOAD_SIZE"] = str(5 * 1024 * 1024)
 
 from starlette.testclient import TestClient  # noqa: E402
 
-import app as server  # noqa: E402
+from simple_image_server import app as server
 
 
 @pytest.fixture
