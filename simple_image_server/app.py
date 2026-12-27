@@ -1,5 +1,3 @@
-"""Starlette image server: upload page + serve images by filename."""
-
 import contextlib
 import os
 import io
